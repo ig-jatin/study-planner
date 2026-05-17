@@ -73,14 +73,14 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
-    return {"token": create_access_token({"sub": user.id}), "user": {"id": user.id, "email": user.email, "username": user.username}}
+    return {"token": create_access_token({"sub": str(user.id)}), "user": {"id": user.id, "email": user.email, "username": user.username}}
 
 @app.post("/api/auth/login")
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == body.email).first()
     if not user or not verify_password(body.password, user.hashed_password):
         raise HTTPException(401, "Invalid credentials")
-    return {"token": create_access_token({"sub": user.id}), "user": {"id": user.id, "email": user.email, "username": user.username}}
+    return {"token": create_access_token({"sub": str(user.id)}), "user": {"id": user.id, "email": user.email, "username": user.username}}
 
 @app.get("/api/auth/me")
 def get_me(user: User = Depends(get_current_user)):

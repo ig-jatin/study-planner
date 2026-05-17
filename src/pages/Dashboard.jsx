@@ -98,10 +98,10 @@ function HomeView({ user }) {
   useEffect(() => {
     const h = { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
     Promise.all([
-      fetch('/api/dashboard', h).then(r => r.json()),
-      fetch('/api/grades', h).then(r => r.json()),
-      fetch('/api/courses', h).then(r => r.json()),
-    ]).then(([d, g, c]) => { setData(d); setGrades(g); setCourses(c); setLoading(false) })
+      fetch('/api/dashboard', h).then(r => r.ok ? r.json() : null),
+      fetch('/api/grades', h).then(r => r.ok ? r.json() : []),
+      fetch('/api/courses', h).then(r => r.ok ? r.json() : []),
+    ]).then(([d, g, c]) => { setData(d); setGrades(Array.isArray(g) ? g : []); setCourses(Array.isArray(c) ? c : []); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
 
@@ -116,7 +116,7 @@ function HomeView({ user }) {
   })
 
   const gradeByCourse = {}
-  grades.forEach(g => {
+  Array.isArray(grades) && grades.forEach(g => {
     if (!gradeByCourse[g.course_id]) gradeByCourse[g.course_id] = []
     gradeByCourse[g.course_id].push(g)
   })

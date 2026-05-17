@@ -30,6 +30,6 @@ def get_current_user(token: str = Depends(security), db: Session = Depends(get_d
         user_id = payload.get("sub")
         if user_id is None:
             return None
-        return db.query(User).filter(User.id == user_id).first()
+        return db.query(User).filter(User.id == int(user_id)).first()
     except jwt.InvalidTokenError:
         return None
