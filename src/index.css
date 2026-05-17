@@ -1,0 +1,24 @@
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  color: #e0e0e0;
+  overflow-x: hidden;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+}
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  position: relative;
+}
+a { color: #8b83ff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+@media (min-width: 900px) {
+  #root { padding: 28px 32px 50px; }
+}
+@media (max-width: 500px) {
+  #root { padding: 8px; }
+}
