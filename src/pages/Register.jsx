@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 export default function Register({ onLogin }) {
@@ -8,8 +8,58 @@ export default function Register({ onLogin }) {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [socialLoading, setSocialLoading] = useState('')
   const [show, setShow] = useState(false)
   const navigate = useNavigate()
+  const googleBtnRef = useRef(null)
+
+  useEffect(() => {
+    if (!window.google?.accounts?.id) {
+      const s = document.createElement('script')
+      s.src = 'https://accounts.google.com/gsi/client'
+      s.async = true
+      s.defer = true
+      s.onload = initGoogle
+      document.head.appendChild(s)
+    } else {
+      initGoogle()
+    }
+  }, [])
+
+  function initGoogle() {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+    if (!clientId || !googleBtnRef.current) return
+    google.accounts.id.initialize({
+      client_id: clientId,
+      callback: handleGoogleResponse,
+    })
+    google.accounts.id.renderButton(googleBtnRef.current, { theme: 'outline', size: 'large', width: 260, text: 'continue_with' })
+  }
+
+  async function handleGoogleResponse(response) {
+    if (!response.credential) return
+    setSocialLoading('google')
+    try {
+      const res = await fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: response.credential }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Google login failed')
+      localStorage.setItem('token', data.token)
+      onLogin(data.user)
+      navigate('/')
+    } catch (err) { setError(err.message) } finally { setSocialLoading('') }
+  }
+
+  async function handleMicrosoftLogin() {
+    setSocialLoading('microsoft')
+    try {
+      const res = await fetch('/api/auth/microsoft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: 'placeholder' }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Microsoft login failed')
+      localStorage.setItem('token', data.token)
+      onLogin(data.user)
+      navigate('/')
+    } catch (err) { setError(err.message) } finally { setSocialLoading('') }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -35,6 +85,14 @@ export default function Register({ onLogin }) {
           <p className="auth-subtitle">Start tracking your semester</p>
         </div>
         {error && <div className="error-banner"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>{error}</div>}
+        <div className="social-buttons">
+          <div ref={googleBtnRef} className="google-btn-wrap" />
+          <button className="social-btn microsoft" onClick={handleMicrosoftLogin} disabled={!!socialLoading}>
+            <svg width="18" height="18" viewBox="0 0 21 21" fill="currentColor"><rect x="1" y="1" width="9" height="9"/><rect x="11" y="1" width="9" height="9"/><rect x="1" y="11" width="9" height="9"/><rect x="11" y="11" width="9" height="9"/></svg>
+            {socialLoading === 'microsoft' ? 'Connecting...' : 'Microsoft'}
+          </button>
+        </div>
+        <div className="auth-divider"><span>or continue with email</span></div>
         <form onSubmit={handleSubmit}>
           <div className="input-group"><label>Email</label><div className="input-wrapper"><input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required /></div></div>
           <div className="input-group"><label>Username</label><div className="input-wrapper"><input type="text" placeholder="johndoe" value={username} onChange={e => setUsername(e.target.value)} required /></div></div>

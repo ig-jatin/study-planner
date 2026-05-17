@@ -1,10 +1,11 @@
 import os
 import logging
+import httpx
 from datetime import date, timedelta
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -87,6 +88,53 @@ def get_me(user: User = Depends(get_current_user)):
     if not user:
         raise HTTPException(401, "Not authenticated")
     return {"id": user.id, "email": user.email, "username": user.username}
+
+class OAuthToken(BaseModel):
+    token: str
+
+@app.post("/api/auth/google")
+async def google_login(body: OAuthToken, db: Session = Depends(get_db)):
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(f"https://oauth2.googleapis.com/tokeninfo?id_token={body.token}")
+            if r.status_code != 200:
+                raise HTTPException(401, "Invalid Google token")
+            info = r.json()
+            email = info.get("email")
+            name = info.get("name", email.split("@")[0])
+            if not email:
+                raise HTTPException(400, "Email not provided by Google")
+            user = db.query(User).filter(User.email == email).first()
+            if not user:
+                user = User(email=email, username=name, hashed_password="")
+                db.add(user)
+                db.commit()
+                db.refresh(user)
+            return {"token": create_access_token({"sub": str(user.id)}), "user": {"id": user.id, "email": user.email, "username": user.username}}
+    except httpx.RequestError:
+        raise HTTPException(502, "Failed to verify Google token")
+
+@app.post("/api/auth/microsoft")
+async def microsoft_login(body: OAuthToken, db: Session = Depends(get_db)):
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get("https://graph.microsoft.com/v1.0/me", headers={"Authorization": f"Bearer {body.token}"})
+            if r.status_code != 200:
+                raise HTTPException(401, "Invalid Microsoft token")
+            info = r.json()
+            email = info.get("userPrincipalName") or info.get("mail")
+            name = info.get("displayName", email.split("@")[0] if email else "User")
+            if not email:
+                raise HTTPException(400, "Email not provided by Microsoft")
+            user = db.query(User).filter(User.email == email).first()
+            if not user:
+                user = User(email=email, username=name, hashed_password="")
+                db.add(user)
+                db.commit()
+                db.refresh(user)
+            return {"token": create_access_token({"sub": str(user.id)}), "user": {"id": user.id, "email": user.email, "username": user.username}}
+    except httpx.RequestError:
+        raise HTTPException(502, "Failed to verify Microsoft token")
 
 # ── Courses ──
 

@@ -160,6 +160,18 @@
 .auth-link { text-align: center; color: rgba(255,255,255,0.35); font-size: 0.8rem; margin: 16px 0 0; }
 .auth-link a { color: #8b83ff; font-weight: 500; }
 
+/* ── Social Login ── */
+.social-buttons { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.google-btn-wrap { display: flex; justify-content: center; min-height: 40px; }
+.google-btn-wrap > div { width: 100% !important; }
+.social-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.7); font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.social-btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+.social-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.social-btn.microsoft svg { color: #00a4ef; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.06); }
+.auth-divider span { color: rgba(255,255,255,0.2); font-size: 0.7rem; white-space: nowrap; }
+
 /* ── Timetable ── */
 .timetable-wrapper { overflow-x: auto; padding-bottom: 8px; }
 .timetable { display: flex; flex-direction: column; min-width: 640px; }
