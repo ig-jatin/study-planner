@@ -1,7 +1,7 @@
 import os
 import bcrypt
+import jwt
 from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
@@ -31,5 +31,5 @@ def get_current_user(token: str = Depends(security), db: Session = Depends(get_d
         if user_id is None:
             return None
         return db.query(User).filter(User.id == user_id).first()
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
